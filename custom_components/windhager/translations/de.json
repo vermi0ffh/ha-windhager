@@ -104,6 +104,9 @@
       "hopper_level": {
         "name": "Füllstand Vorratsbehälter"
       },
+      "pellet_store_level": {
+        "name": "Befüllgrad Lagerraum"
+      },
       "buffer_temperature_top": {
         "name": "Puffertemperatur oben"
       },

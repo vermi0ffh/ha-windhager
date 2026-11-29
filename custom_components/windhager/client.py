@@ -632,6 +632,8 @@ class WindhagerHttpClient:
                     [
                         # Pellet consumption, in tonnes to two decimals
                         f"{device_id}{fct_id}/23/100/0",
+                        # Pellet store level, not listed by the heater's lookups either
+                        f"{device_id}{fct_id}/43/78/0",
                         f"{device_id}{fct_id}/23/103/0",
                         # Running hours until each cleaning
                         f"{device_id}{fct_id}/20/61/0",
@@ -778,6 +780,27 @@ class WindhagerHttpClient:
                         "state_class": "measurement",
                         "unit": "%",
                         "oid": f"{device_id}{fct_id}/43/42/0",
+                        "device_id": self.slugify(
+                            f"{self.id_base}{str(device['nodeId'])}"
+                        ),
+                        "device_name": functions[0]["name"],
+                        **module,
+                    }
+                )
+                # Pellet store level (%): "Befüllgrad Lagerraum", the level the heater's mobile app
+                # shows beside the hopper's (83 % on a BioWIN 2 on 2026-11-29). The heater's own
+                # value: it reads 0 on a heater whose store is not set up (two BioWIN 2, #94)
+                self.devices.append(
+                    {
+                        "id": self.slugify(
+                            f"{self.id_base}/1/{str(device['nodeId'])}{fct_id}/43/78/0"
+                        ),
+                        "key": "pellet_store_level",
+                        "name": f"{functions[0]['name']} Pellet store level",
+                        "type": "sensor",
+                        "state_class": "measurement",
+                        "unit": "%",
+                        "oid": f"{device_id}{fct_id}/43/78/0",
                         "device_id": self.slugify(
                             f"{self.id_base}{str(device['nodeId'])}"
                         ),

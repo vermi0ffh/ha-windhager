@@ -104,6 +104,9 @@
       "hopper_level": {
         "name": "Niveau de la trémie"
       },
+      "pellet_store_level": {
+        "name": "Niveau du silo à pellets"
+      },
       "buffer_temperature_top": {
         "name": "Température haute du ballon tampon"
       },
