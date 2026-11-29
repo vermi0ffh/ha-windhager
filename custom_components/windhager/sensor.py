@@ -249,8 +249,6 @@ class WindhagerEmptyProbesSensor(WindhagerBaseSensor):
         return sum(1 for value in values if value == PROBE_EMPTY)
 
 
-# The error code's value without an error (2026-10-30: "-" before a fault, "42" during it)
-NO_ERROR = "-"
 # Home Assistant's limit for a state
 MAX_STATE_LENGTH = 255
 
