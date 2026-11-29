@@ -6,6 +6,7 @@ from typing import NamedTuple
 # external entities and limits entity expansion
 import xml.etree.ElementTree as ET
 from .const import (
+    BUFFER_CHARGING_FUNCTION_TYPE,
     BUFFER_FUNCTION_TYPE,
     CLIMATE_FUNCTION_TYPE,
     DEFAULT_USERNAME,
@@ -61,6 +62,20 @@ FUNCTION_DATAPOINTS: dict[int, tuple[tuple[str, str, str, dict, bool], ...]] = {
     BUFFER_FUNCTION_TYPE: (
         ("/21/65/0", "buffer_temperature_tpe", "Buffer temperature TPE", {"type": "temperature"}, False),
         ("/21/66/0", "buffer_temperature_tpa", "Buffer temperature TPA", {"type": "temperature"}, False),
+    ),
+    # The heat distribution of a buffer a log boiler charges (PUFFER HOLZ WVF of a WFBPK, beside
+    # a LogWIN): its charging pump, "PLP Pufferladepumpe" in the InfoWIN's VarIdentTexte. An
+    # output, write-protected, in % of its speed (0 to 100 in steps of 10; 95 on 2026-11-07
+    # and 25 on 2026-11-29 while the log boiler heated), in the function's unnamed level 109,
+    # beside the mixer's 1/102, as a circuit's pumps are in its level 122
+    BUFFER_CHARGING_FUNCTION_TYPE: (
+        (
+            "/22/50/0",
+            "buffer_charging_pump",
+            "Buffer charging pump",
+            {"type": "sensor", "state_class": "measurement", "unit": "%"},
+            False,
+        ),
     ),
 }
 # A text file of the InfoWIN Touch: about 7 kB for the error texts and 10 kB for the enum

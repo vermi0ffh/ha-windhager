@@ -1,6 +1,9 @@
 """Constants for the Windhager Heater integration."""
 
 BUFFER_FUNCTION_TYPE = 16
+# The heat distribution of a buffer charged by a log boiler (PUFFER HOLZ WVF of a WFBPK module,
+# beside a LogWIN, 2026-11-29)
+BUFFER_CHARGING_FUNCTION_TYPE = 15
 CLIMATE_FUNCTION_TYPE = 14
 DEFAULT_USERNAME = "USER"
 DOMAIN = "windhager"
