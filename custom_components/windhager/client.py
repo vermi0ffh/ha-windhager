@@ -5,7 +5,13 @@ from typing import NamedTuple
 # The InfoWIN Touch's own text files, on the local network: Python's expat refuses
 # external entities and limits entity expansion
 import xml.etree.ElementTree as ET
-from .const import DEFAULT_USERNAME, CLIMATE_FUNCTION_TYPE, HEATER_FUNCTION_TYPE, LOG_BOILER_FUNCTION_TYPE
+from .const import (
+    BUFFER_FUNCTION_TYPE,
+    CLIMATE_FUNCTION_TYPE,
+    DEFAULT_USERNAME,
+    HEATER_FUNCTION_TYPE,
+    LOG_BOILER_FUNCTION_TYPE,
+)
 from .exceptions import CannotConnect, InvalidAuth, WriteFailed
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +51,48 @@ CIRCUIT_DATAPOINTS = (
 # 0.33 s on 2026-11-01): a circuit without hot water answers its charging pump with 0, a
 # value, so the datapoints alone cannot tell (a BioWIN 2 with three UMUMLZ, 2026-11-01)
 HOT_WATER_CIRCUIT = "/5/76/0"
+# The suction probes of a heater's pellet feed, "Sonde 1" to "Sonde 8" of its operator
+# level: 0 off, 1 on, 2 empty, each matching the heater's screen on 2026-11-02 (a BioWIN 2
+# with eight probes; two switched off there read 0 at once). A heater without probes does
+# not list them (a BioWIN Hybrid with a hand-filled container, 2026-10-31)
+PROBES = tuple(f"/43/{member}/0" for member in range(34, 42))
+PROBE_EMPTY = "2"
+# The heater's datapoints beyond its first ones: (path, key, English name, the entity's
+# description, slow), each compared with the heater's mobile app on 2026-10-31 (BioWIN)
+HEATER_DATAPOINTS: tuple[tuple[str, str, str, dict, bool], ...] = (
+    # Kesseltemperatur Soll: 0 °C while the heater does not run
+    ("/1/7/0", "heater_target_temperature", "Heater target temperature", {"type": "temperature"}, False),
+    # Laufzeit bis Wartung: 6005 h, not listed by the lookups, next to the cleanings' 20/61 and 20/62
+    (
+        "/20/63/0",
+        "time_until_maintenance",
+        "Running time until maintenance",
+        {"type": "sensor", "device_class": "duration", "state_class": "measurement", "entity_category": "diagnostic", "unit": "h"},
+        True,
+    ),
+    # Betriebsstunden: 1707 h
+    (
+        "/2/81/0",
+        "operating_hours",
+        "Operating hours",
+        {"type": "sensor", "device_class": "duration", "state_class": "total_increasing", "unit": "h"},
+        True,
+    ),
+    # Anzahl der Brennerstarts: 482
+    ("/2/80/0", "burner_starts", "Burner starts", {"type": "sensor", "state_class": "total_increasing"}, True),
+)
+# The datapoints of the functions read beyond the heater and the circuits, by function type:
+# (path, key, English name, the entity's description, slow), each compared with the heater's
+# mobile app on 2026-10-31
+FUNCTION_DATAPOINTS: dict[int, tuple[tuple[str, str, str, dict, bool], ...]] = {
+    # A buffer tank (PUFFER of a WFBPK module): its sensors as the app and the InfoWIN's
+    # res/xml/VarIdentTexte_<language>.xml name them, 40.9 and 34.8 °C; its third one, TPT,
+    # was not connected
+    BUFFER_FUNCTION_TYPE: (
+        ("/21/65/0", "buffer_temperature_tpe", "Buffer temperature TPE", {"type": "temperature"}, False),
+        ("/21/66/0", "buffer_temperature_tpa", "Buffer temperature TPA", {"type": "temperature"}, False),
+    ),
+}
 # A text file of the InfoWIN Touch: about 7 kB for the error texts and 10 kB for the enum
 # texts, each read once at setup
 TEXTS_TIMEOUT_S = 20
@@ -337,6 +385,36 @@ class WindhagerHttpClient:
 
     slugify = staticmethod(slugify)
 
+    async def _heater_probes(self, json_devices: list[dict]) -> dict[str, list[tuple[int, str]]]:
+        """The suction probes each heater function of `json_devices` has: (number, path).
+
+        Read once at discovery, one request per probe (PROBES): a probe that answers with a
+        value exists, one that answers without (or a 409, as a heater with no probe
+        system may) does not. A probe whose request failed is kept, unknown until it
+        answers: a timeout must not take a store's probes away.
+        """
+        heaters: dict[str, list[tuple[int, str]]] = {}
+        for device in json_devices:
+            for function in device.get("functions", []):
+                if function.get("fctType") != HEATER_FUNCTION_TYPE or function.get("lock") is not False:
+                    continue
+                heater = f"/1/{device['nodeId']}/{function['fctId']}"
+                present = []
+                for number, path in enumerate(PROBES, 1):
+                    try:
+                        answer = await self.fetch(f"{heater}{path}")
+                    except (InvalidAuth, CannotConnect):
+                        raise
+                    except Exception as err:
+                        _LOGGER.debug("Cannot read probe %s of %s: %s", number, heater, err)
+                        present.append((number, path))
+                        continue
+                    if isinstance(answer, dict) and answer.get("value") not in (None, "-.-"):
+                        present.append((number, path))
+                if present:
+                    heaters[heater] = present
+        return heaters
+
     async def _circuits_hot_water(self, json_devices: list[dict]) -> dict[str, bool]:
         """Whether each circuit of `json_devices` heats hot water, as configured on the heater.
 
@@ -372,13 +450,19 @@ class WindhagerHttpClient:
                 circuits[circuit] = parse_hot_water_circuit(value)
         return circuits
 
-    def _discover(self, json_devices: list[dict], hot_water: dict[str, bool] | None = None) -> None:
+    def _discover(
+        self,
+        json_devices: list[dict],
+        hot_water: dict[str, bool] | None = None,
+        probes: dict[str, list[tuple[int, str]]] | None = None,
+    ) -> None:
         """The entities and datapoints of the modules /1 lists.
 
         `hot_water` tells, for each circuit whose configuration was read, whether it heats
-        hot water.
+        hot water, and `probes` the suction probes of each heater function (_heater_probes).
         """
         hot_water = hot_water or {}
+        probes = probes or {}
         self.oids = set()
         self.slow_oids = set()
         self.devices = []
@@ -864,6 +948,82 @@ class WindhagerHttpClient:
                     }
                 )
 
+                # What the heater's mobile app shows beyond these, each checked against it
+                for path, key, name, entity, slow in HEATER_DATAPOINTS:
+                    oid = f"{device_id}{fct_id}{path}"
+                    (self.slow_oids if slow else self.oids).add(oid)
+                    self.devices.append(
+                        {
+                            "id": self.slugify(f"{self.id_base}{oid}"),
+                            "key": key,
+                            "name": f"{functions[0]['name']} {name}",
+                            "oid": oid,
+                            "device_id": self.slugify(f"{self.id_base}{str(device['nodeId'])}"),
+                            "device_name": functions[0]["name"],
+                            **module,
+                            **entity,
+                        }
+                    )
+
+                # The suction probes the heater has (_heater_probes): each one's state, and how
+                # many are empty, which tells better than a tonnage how full the store is
+                probe_oids = []
+                for number, path in probes.get(f"{device_id}{fct_id}", []):
+                    oid = f"{device_id}{fct_id}{path}"
+                    probe_oids.append(oid)
+                    self.slow_oids.add(oid)
+                    self.devices.append(
+                        {
+                            "id": self.slugify(f"{self.id_base}{oid}"),
+                            "key": "probe",
+                            "translation_placeholders": {"number": str(number)},
+                            "name": f"{functions[0]['name']} Probe {number}",
+                            "type": "probe",
+                            "entity_category": "diagnostic",
+                            "oid": oid,
+                            "device_id": self.slugify(f"{self.id_base}{str(device['nodeId'])}"),
+                            "device_name": functions[0]["name"],
+                            **module,
+                        }
+                    )
+                if probe_oids:
+                    self.devices.append(
+                        {
+                            "id": self.slugify(f"{self.id_base}{device_id}{fct_id}/43/empty_probes"),
+                            "key": "empty_probes",
+                            "name": f"{functions[0]['name']} Empty probes",
+                            "type": "empty_probes",
+                            "probe_oids": probe_oids,
+                            "device_id": self.slugify(f"{self.id_base}{str(device['nodeId'])}"),
+                            "device_name": functions[0]["name"],
+                            **module,
+                        }
+                    )
+
+            # The functions the integration reads through FUNCTION_DATAPOINTS: each one a
+            # device of its own, named after it, with its module as the model
+            for function in device["functions"]:
+                datapoints = FUNCTION_DATAPOINTS.get(function.get("fctType"))
+                if not datapoints or function.get("lock") is not False:
+                    continue
+                fct_id = f"/{str(function['fctId'])}"
+                function_device_id = self.slugify(f"{self.id_base}{str(device['nodeId'])}{fct_id}")
+                for path, key, name, entity, slow in datapoints:
+                    oid = f"{device_id}{fct_id}{path}"
+                    (self.slow_oids if slow else self.oids).add(oid)
+                    self.devices.append(
+                        {
+                            "id": self.slugify(f"{self.id_base}{oid}"),
+                            "key": key,
+                            "name": f"{function['name']} {name}",
+                            "oid": oid,
+                            "device_id": function_device_id,
+                            "device_name": function["name"],
+                            **module,
+                            **entity,
+                        }
+                    )
+
             self._discover_log_boiler(device, device_id, module)
 
     def _discover_log_boiler(self, device: dict, device_id: str, module: dict) -> None:
@@ -951,13 +1111,21 @@ class WindhagerHttpClient:
             return
         if signature != self._modules_signature:
             _LOGGER.info("The heater's modules changed: discovering them again")
-            self._discover(json_devices, await self._circuits_hot_water(json_devices))
+            self._discover(
+                json_devices,
+                await self._circuits_hot_water(json_devices),
+                await self._heater_probes(json_devices),
+            )
 
     async def fetch_all(self):
         if self.oids is None:
             # Fetch all devices on the network
             json_devices = await self.fetch("/1")
-            self._discover(json_devices, await self._circuits_hot_water(json_devices))
+            self._discover(
+                json_devices,
+                await self._circuits_hot_water(json_devices),
+                await self._heater_probes(json_devices),
+            )
         else:
             await self._check_modules()
 
