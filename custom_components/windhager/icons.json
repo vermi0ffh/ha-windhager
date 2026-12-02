@@ -30,6 +30,9 @@
       "hopper_level": {
         "default": "mdi:storage-tank"
       },
+      "pellet_store_level": {
+        "default": "mdi:silo"
+      },
       "buffer_charge_level": {
         "default": "mdi:water-thermometer"
       },

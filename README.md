@@ -87,7 +87,7 @@ busy gets time to recover: it waits twice as long after each failed poll, up to 
 again as soon as the heater answers.
 
 The readings that change over hours or days are read every ten minutes instead, which keeps each poll short: the
-pellet consumption and the running times until cleaning. They keep their last value in between.
+pellet consumption, the pellet store level and the running times until cleaning. They keep their last value in between.
 A reading whose request failed (a timeout, a connection error) is read again with the next poll, until it answers.
 
 When the integration starts, it also reads the heater's texts for its error codes once, from the InfoWIN Touch's web
@@ -143,6 +143,7 @@ The heater has these entities:
 | Power factor | The burner's output, in %. |
 | Heater temperature, Fumes temperature, Combustion chamber temperature | The heater's temperatures. |
 | Hopper level | The pellets left in the heater's hopper, in %: the level the heater's mobile app shows. |
+| Pellet store level | The pellets left in the pellet store, in %: the level the heater's mobile app shows as "Befüllgrad Lagerraum", as the heater reports it. It reads 0 on a heater whose store is not set up. |
 | Pellet consumption, Total pellet consumption | The pellets burnt, in tonnes: since the last reset, and in total. |
 | Running time until stage 1 cleaning, Running time until stage 2 cleaning | The burner hours left until each cleaning. |
 | Heater error | The heater's current error: its code and the heater's own text for it (for example "42: Suction turbine relay defective"), or *No error*. The text is in Home Assistant's language when the heater has it, else in English or German. The code alone is in the `code` attribute. |

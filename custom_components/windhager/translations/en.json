@@ -104,6 +104,9 @@
       "hopper_level": {
         "name": "Hopper level"
       },
+      "pellet_store_level": {
+        "name": "Pellet store level"
+      },
       "buffer_temperature_top": {
         "name": "Buffer temperature top"
       },
