@@ -159,6 +159,13 @@ A buffer tank (the PUFFER function of a WFBPK module) is a device of its own, wi
 | ------ | ----------- |
 | Buffer temperature TPE, Buffer temperature TPA | The buffer's temperature sensors, named as on the heater (TPE near the top, TPA lower). A sensor not connected shows as unknown. |
 
+The heat distribution of a buffer a log boiler charges (the PUFFER HOLZ WVF function of a WFBPK module, beside a
+LogWIN) is a device of its own too, with this entity:
+
+| Entity | Description |
+| ------ | ----------- |
+| Buffer charging pump | The speed of the pump charging the buffer tank from the log boiler, in %: 0 while it is stopped. |
+
 A log boiler (LogWIN) has these entities, read only:
 
 | Entity | Description |

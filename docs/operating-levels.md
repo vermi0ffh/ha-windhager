@@ -77,6 +77,26 @@ Measured on a LogWIN beside a BioWIN 2 on 2026-11-06, read-only.
 
 The integration reads only datapoints of levels 155 and 156, all write-protected, and writes nothing.
 
+## Buffer charged by a log boiler (function type 15)
+
+The heat distribution of a buffer tank a LogWIN charges (PUFFER HOLZ WVF of a WFBPK module). Measured beside a BioWIN 2
+and a LogWIN on 2026-11-29, read-only; the menu items' names from the heater's `EbenenTexte`, which names neither
+levels 96 to 103 nor 109 to 115. Not checked against the manual yet: every writable datapoint counts as service level.
+
+| API level | Menu item | Datapoints | Heater level |
+|-----------|-----------|------------|--------------|
+| 96–103 | | `20/15`, `20/0`–`20/3`, `20/10`, `20/16`, `20/11`, `9/32`, `10/31`, `20/5`–`20/9`, `20/14`, `20/17`, `20/22`, `7/12`, writable | unsure: counts as service |
+| 104 | Puffertemperatur | `0/15`, `0/16` buffer top and bottom, `23/87` charge level, write-protected | read only |
+| 105 | Kesseltemperatur | `0/7`, `1/7`, write-protected | read only |
+| 106 | Hysterese TPOmin | `20/12`, writable | unsure: counts as service |
+| 107 | Umschaltverzögerung | `20/13`, writable | unsure: counts as service |
+| 108 | Modulinfo | `4/5`, `4/92`, `4/93`, `20/127` | read only |
+| 109 | (not named by the heater) | `22/50` PLP Pufferladepumpe, `22/75`, `22/76`, `1/102` mixer, write-protected | read only (the outputs) |
+| 113–115 | (not named by the heater) | `20/125`, `20/126`, `7/20`, `43/101`, `20/124`, `43/106` writable; `0/8`, `1/8` return, write-protected | unsure: counts as service |
+
+The integration reads only `22/50`, the outputs' level 109 as a circuit's pumps are in its level 122, and writes
+nothing.
+
 ## Other function types
 
 Not mapped yet. The heater (type 9), a buffer (16), a heat pump or a hybrid manager have their own level ids. Until

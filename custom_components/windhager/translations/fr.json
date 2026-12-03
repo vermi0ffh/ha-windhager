@@ -245,6 +245,9 @@
       },
       "buffer_temperature_tpa": {
         "name": "Température tampon TPA"
+      },
+      "buffer_charging_pump": {
+        "name": "Pompe de charge du ballon tampon"
       }
     },
     "climate": {
