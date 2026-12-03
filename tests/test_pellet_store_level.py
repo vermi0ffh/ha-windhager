@@ -66,11 +66,7 @@ async def test_the_pellet_store_level_is_read_every_ten_polls(
     ("language", "name"),
     [("en", "Pellet store level"), ("fr", "Niveau du silo à pellets"), ("de", "Befüllgrad Lagerraum")],
 )
-async def test_the_pellet_store_level_is_translated(
-    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock, language: str, name: str
-) -> None:
-    await set_up(hass, entry, client, "83")
-
+async def test_the_pellet_store_level_is_translated(hass: HomeAssistant, language: str, name: str) -> None:
     translations = await async_get_translations(hass, language, "entity", ["windhager"])
 
     assert translations["component.windhager.entity.sensor.pellet_store_level.name"] == name
