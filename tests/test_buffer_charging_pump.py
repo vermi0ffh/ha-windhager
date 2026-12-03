@@ -42,9 +42,11 @@ READINGS = {"/1/17/0/22/50/0": "25"}
 PUMP = "sensor.puffer_holz_wvf_buffer_charging_pump"
 
 
-async def set_up(hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock) -> WindhagerHttpClient:
+async def set_up(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock, readings: dict[str, str] = READINGS
+) -> WindhagerHttpClient:
     heater = WindhagerHttpClient("192.0.2.1", "secret")
-    heater.fetch = AsyncMock(side_effect=lambda url: MODULES if url == "/1" else {"value": READINGS.get(url, "0")})
+    heater.fetch = AsyncMock(side_effect=lambda url: MODULES if url == "/1" else {"value": readings.get(url, "0")})
     client.fetch_all.return_value = await heater.fetch_all()
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -62,6 +64,14 @@ async def test_the_buffer_charging_pump_shows_its_speed(
     assert pump.attributes["unit_of_measurement"] == "%"
     assert pump.attributes["state_class"] == "measurement"
     assert er.async_get(hass).async_get(PUMP).unique_id == f"{HEATER_ID}-1-17-0-22-50-0"
+
+
+async def test_a_pump_speed_that_is_not_a_number_is_unknown(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    await set_up(hass, entry, client, {"/1/17/0/22/50/0": "-.-"})
+
+    assert hass.states.get(PUMP).state == "unknown"
 
 
 async def test_the_heat_distribution_is_a_device_of_its_own(

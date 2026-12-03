@@ -6,10 +6,10 @@ from typing import NamedTuple
 # external entities and limits entity expansion
 import xml.etree.ElementTree as ET
 from .const import (
-    BUFFER_CHARGING_FUNCTION_TYPE,
     BUFFER_FUNCTION_TYPE,
     CLIMATE_FUNCTION_TYPE,
     DEFAULT_USERNAME,
+    HEAT_DISTRIBUTION_FUNCTION_TYPE,
     HEATER_FUNCTION_TYPE,
     LOG_BOILER_FUNCTION_TYPE,
 )
@@ -65,10 +65,11 @@ FUNCTION_DATAPOINTS: dict[int, tuple[tuple[str, str, str, dict, bool], ...]] = {
     ),
     # The heat distribution of a buffer a log boiler charges (PUFFER HOLZ WVF of a WFBPK, beside
     # a LogWIN): its charging pump, "PLP Pufferladepumpe" in the InfoWIN's VarIdentTexte. An
-    # output, write-protected, in % of its speed (0 to 100 in steps of 10; 95 on 2026-11-07
-    # and 25 on 2026-11-29 while the log boiler heated), in the function's unnamed level 109,
+    # output, write-protected, in % of its speed, 0 to 100 (its lookup announces a step of 10,
+    # but it reports values between: 95 on 2026-11-07 and 25 on 2026-11-29 while the log
+    # boiler heated), in the function's unnamed level 109,
     # beside the mixer's 1/102, as a circuit's pumps are in its level 122
-    BUFFER_CHARGING_FUNCTION_TYPE: (
+    HEAT_DISTRIBUTION_FUNCTION_TYPE: (
         (
             "/22/50/0",
             "buffer_charging_pump",
