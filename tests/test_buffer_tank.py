@@ -107,11 +107,11 @@ async def test_a_buffer_shows_its_target_its_return_and_its_charging_pump(
     await set_up_with(hass, entry, client, INFO_VIEW)
 
     target = hass.states.get("sensor.puffer_buffer_target_temperature")
-    back = hass.states.get("sensor.puffer_return_temperature")
+    return_temperature = hass.states.get("sensor.puffer_return_temperature")
     pump = hass.states.get("sensor.puffer_heat_generator_pump")
 
     assert (target.state, target.attributes["unit_of_measurement"]) == ("55.6", "°C")
-    assert (back.state, back.attributes["unit_of_measurement"]) == ("67.0", "°C")
+    assert (return_temperature.state, return_temperature.attributes["unit_of_measurement"]) == ("67.0", "°C")
     assert (pump.state, pump.attributes["unit_of_measurement"]) == ("30.0", "%")
 
 
@@ -123,6 +123,18 @@ async def test_a_buffer_without_a_return_sensor_has_no_return_temperature(
 
     assert hass.states.get("sensor.puffer_return_temperature") is None
     assert hass.states.get("sensor.puffer_heat_generator_pump") is not None
+
+
+async def test_a_return_temperature_without_a_value_is_not_requested_again(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    heater = await set_up_with(hass, entry, client, {**INFO_VIEW, "/1/16/1/0/8/0": "-.-"})
+
+    for _ in range(SLOW_VALUES_POLLS):
+        await heater.fetch_all()
+
+    requested = [call.args[0] for call in heater.fetch.await_args_list]
+    assert requested.count("/1/16/1/0/8/0") == 1
 
 
 async def test_the_buffer_target_is_read_every_ten_polls(

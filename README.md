@@ -87,7 +87,8 @@ busy gets time to recover: it waits twice as long after each failed poll, up to 
 again as soon as the heater answers.
 
 The readings that change over hours or days are read every ten minutes instead, which keeps each poll short: the
-pellet consumption, the pellet store level and the running times until cleaning. They keep their last value in between.
+pellet consumption, the pellet store level, the running times until cleaning and a buffer tank's target temperature.
+They keep their last value in between.
 A reading whose request failed (a timeout, a connection error) is read again with the next poll, until it answers.
 
 When the integration starts, it also reads the heater's texts for its error codes once, from the InfoWIN Touch's web
@@ -300,8 +301,8 @@ are those of an English installation: find yours in each entity's settings.
 - Only the heater, the log boiler, the heating circuits (with the hot water of a circuit that heats it) and the buffer
   tanks are read. Hot water tanks and solar modules are not supported yet.
 - The readings are polled every minute, so a change on the heater can take up to a minute to show (up to ten
-  minutes for the pellet consumption, the pellet store level, the running times until cleaning and the log
-  boiler's counters).
+  minutes for the pellet consumption, the pellet store level, the running times until cleaning, a buffer tank's
+  target temperature and the log boiler's counters).
 - Discovery works over IPv4 only. A heater found only at an IPv6 address must be added by hand.
 - A heater status the integration does not know (beyond code 17), or an operating mode beyond code 11, shows as its
   code with the heater's text in `heater_text`. It shows as unknown only when the heater does not name the code, or
