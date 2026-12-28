@@ -1,2 +1,5 @@
 # Pins Home Assistant (homeassistant==2026.10.2) and its test helpers
 pytest-homeassistant-custom-component==0.13.373
+# Home Assistant 2026.10.2's own pin (its package_constraints.txt): its Bluetooth asks only for
+# habluetooth>=4.0, and 10.x no longer has the recover_adapter the test helpers patch
+habluetooth==7.1.2
