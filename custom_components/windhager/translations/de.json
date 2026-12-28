@@ -248,6 +248,15 @@
       },
       "buffer_charging_pump": {
         "name": "Pufferladepumpe"
+      },
+      "buffer_target_temperature": {
+        "name": "Puffertemperatur Sollwert"
+      },
+      "return_temperature": {
+        "name": "Rücklauftemperatur"
+      },
+      "heat_generator_pump": {
+        "name": "WE-Pumpe"
       }
     },
     "climate": {

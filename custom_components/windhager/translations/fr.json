@@ -248,6 +248,15 @@
       },
       "buffer_charging_pump": {
         "name": "Pompe de charge du ballon tampon"
+      },
+      "buffer_target_temperature": {
+        "name": "Température de consigne du ballon tampon"
+      },
+      "return_temperature": {
+        "name": "Température de retour"
+      },
+      "heat_generator_pump": {
+        "name": "Pompe du générateur de chaleur"
       }
     },
     "climate": {

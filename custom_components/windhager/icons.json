@@ -95,6 +95,15 @@
       },
       "buffer_charging_pump": {
         "default": "mdi:pump"
+      },
+      "buffer_target_temperature": {
+        "default": "mdi:thermometer-check"
+      },
+      "return_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "heat_generator_pump": {
+        "default": "mdi:pump"
       }
     },
     "climate": {
