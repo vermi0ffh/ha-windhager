@@ -61,10 +61,17 @@ class WindhagerBaseThermostat(WindhagerEntity, ClimateEntity):
         # Not named in the translations: the climate takes its circuit's name
         self._attr_translation_key = "windhager_climate"
 
+    # Home Assistant 2026.11 reads a climate's temperatures from native_temperature_unit,
+    # native_current_temperature and native_target_temperature, and warns about a climate
+    # providing only the older names (issue #110), which stop working in 2027.11. Each class
+    # provides the native name and, for the versions before 2026.11 (hacs.json's minimum is
+    # older), the older name as the same property; a class providing both is not warned about.
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement."""
         return UnitOfTemperature.CELSIUS
+
+    temperature_unit = native_temperature_unit
 
     @property
     def supported_features(self) -> int:
@@ -188,7 +195,7 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
     """Windhager climate with temperature bias."""
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         current = self.get_oid_value("/0/1/0")
         bias = self.get_oid_value("/3/58/0")
@@ -198,8 +205,10 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
 
         return current - bias
 
+    current_temperature = native_current_temperature
+
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         target = self.get_oid_value("/1/1/0")
         bias = self.get_oid_value("/3/58/0")
@@ -208,6 +217,8 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
             return None
 
         return target - bias
+
+    target_temperature = native_target_temperature
 
 
 class WindhagerThermostatClimateWithoutBias(WindhagerBaseThermostat):
@@ -221,11 +232,15 @@ class WindhagerThermostatClimateWithoutBias(WindhagerBaseThermostat):
         self._attr_translation_key = "windhager_climate_without_bias"
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         return self.get_oid_value("/0/1/0")
 
+    current_temperature = native_current_temperature
+
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         return self.get_oid_value("/1/1/0")
+
+    target_temperature = native_target_temperature

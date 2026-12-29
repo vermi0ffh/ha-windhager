@@ -50,6 +50,30 @@ async def test_a_circuit_has_a_climate_with_its_bias_removed_and_one_without(
     assert temperatures == {"climate.heating_circuit": 20.0, "climate.heating_circuit_without_bias": 20.5}
 
 
+async def test_the_climates_provide_the_native_temperatures_home_assistant_2026_11_reads(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    # Home Assistant 2026.11 warns about a climate providing only temperature_unit,
+    # current_temperature and target_temperature (issue #110)
+    await set_up_circuit(hass, entry, client)
+    climates = hass.data["climate"]
+
+    native = {
+        entity_id: (
+            climate.native_temperature_unit,
+            climate.native_current_temperature,
+            climate.native_target_temperature,
+        )
+        for entity_id in ("climate.heating_circuit", "climate.heating_circuit_without_bias")
+        for climate in [climates.get_entity(entity_id)]
+    }
+
+    assert native == {
+        "climate.heating_circuit": ("°C", 20.0, 20.5),
+        "climate.heating_circuit_without_bias": ("°C", 20.5, 21.0),
+    }
+
+
 @pytest.mark.parametrize(("mode", "action"), [("0", "off"), ("1", "heating")])
 async def test_a_circuit_in_standby_is_not_heating(
     hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock, mode: str, action: str
